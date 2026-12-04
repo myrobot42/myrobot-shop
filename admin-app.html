@@ -4631,6 +4631,8 @@ updateBadges();
 // ════ IMAGE MANAGER ════
 let IMG_MGR_PAGE_SIZE = 30; // Render only 30 cards at a time to keep browser snappy
 let IMG_MGR_PAGE = 0;
+function escAttr(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
 function renderImgManager() {
   const search = (document.getElementById('img-search').value || '').toLowerCase();
   const catFilter = document.getElementById('img-cat-filter').value;
@@ -4732,6 +4734,13 @@ function renderImgManager() {
         <input class="inp" type="text" placeholder="https://www.youtube.com/watch?v=..." value="${r.video2||''}" id="video2-${r.id}" style="flex:1;font-size:11px" oninput="vidCheck(this,'vidstat2-${r.id}')">
       </div>
       <div id="vidstat2-${r.id}" style="font-size:11px;margin-top:3px;min-height:14px"></div>
+      <div class="img-field-label" style="margin-top:10px">📋 Source page URL — the page you copied the specs from</div>
+      <div class="img-main-row">
+        <input class="inp" type="text" placeholder="https://..." value="${escAttr(r.pasted_specs_source||'')}" id="psrc-${r.id}" style="flex:1;font-size:11px">
+      </div>
+      <div class="img-field-label" style="margin-top:10px">📋 Pasted specs — copy and paste the spec list from that page exactly as it is (do not retype or tidy it)</div>
+      <textarea class="inp" id="pspec-${r.id}" rows="5" placeholder="Paste the specs here..." style="width:100%;font-size:11px;resize:vertical;font-family:inherit">${escAttr(r.pasted_specs||'')}</textarea>
+      ${r.pasted_specs_by ? `<div style="font-size:10px;color:var(--mut);margin-top:3px">Last pasted by ${escAttr(r.pasted_specs_by)}${r.pasted_specs_at ? ' on '+escAttr(r.pasted_specs_at) : ''}</div>` : ''}
     </div>`;
   }).join('') + (totalFiltered > IMG_MGR_PAGE_SIZE ? pager : '');
 }
@@ -4951,6 +4960,17 @@ async function saveSingleRobotImages(robotId){
     if (newVid2 !== (r.video2 || '')) changes.video2 = newVid2;
   }
 
+  const psrcInput = document.getElementById('psrc-' + robotId);
+  if (psrcInput){
+    const v = psrcInput.value.trim();
+    if (v !== (r.pasted_specs_source || '')) changes.pasted_specs_source = v;
+  }
+  const pspecInput = document.getElementById('pspec-' + robotId);
+  if (pspecInput){
+    const v = pspecInput.value.trim();
+    if (v !== (r.pasted_specs || '')) changes.pasted_specs = v;
+  }
+
   if (Object.keys(changes).length === 0){
     return {ok: true, robotId, updated: [], noop: true};
   }
@@ -4969,6 +4989,14 @@ async function saveSingleRobotImages(robotId){
   if ('video2' in changes){
     if (changes.video2) r.video2 = changes.video2;
     else delete r.video2;
+  }
+  if ('pasted_specs' in changes){
+    if (changes.pasted_specs) r.pasted_specs = changes.pasted_specs;
+    else delete r.pasted_specs;
+  }
+  if ('pasted_specs_source' in changes){
+    if (changes.pasted_specs_source) r.pasted_specs_source = changes.pasted_specs_source;
+    else delete r.pasted_specs_source;
   }
   saveDB();
 
@@ -5038,6 +5066,10 @@ function detectChangedRobots(){
       if (v && v.value.trim() !== (r.video || '')) hasChange = true;
       const v2 = document.getElementById('video2-' + r.id);
       if (v2 && v2.value.trim() !== (r.video2 || '')) hasChange = true;
+      const ps = document.getElementById('psrc-' + r.id);
+      if (ps && ps.value.trim() !== (r.pasted_specs_source || '')) hasChange = true;
+      const pt = document.getElementById('pspec-' + r.id);
+      if (pt && pt.value.trim() !== (r.pasted_specs || '')) hasChange = true;
     }
     if (hasChange) changed.push(r.id);
   });
