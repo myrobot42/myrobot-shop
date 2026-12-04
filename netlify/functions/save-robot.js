@@ -37,6 +37,7 @@ const ALLOWED_FIELDS = new Set([
   'desc', 'tags',
   'price', 'status',
   'last_verified',
+  'pasted_specs', 'pasted_specs_source',   // raw text pasted by workers; organised into raw_specs later
   // Add more as workers' scope grows. Resist the urge to put everything here.
 ]);
 
@@ -195,6 +196,18 @@ exports.handler = async (event) => {
     }
 
     const updated = [];
+    // Stamp who pasted specs and when, so the text can be traced later.
+    if ('pasted_specs' in safeChanges) {
+      if (safeChanges.pasted_specs) {
+        safeChanges.pasted_specs = String(safeChanges.pasted_specs).slice(0, 20000);
+        safeChanges.pasted_specs_by = workerName || 'admin';
+        safeChanges.pasted_specs_at = new Date().toISOString().slice(0, 10);
+      } else {
+        safeChanges.pasted_specs_by = null;
+        safeChanges.pasted_specs_at = null;
+      }
+    }
+    if ('pasted_specs_source' in safeChanges) safeChanges.pasted_specs_source = String(safeChanges.pasted_specs_source || '').slice(0, 1000);
     for (const [k, v] of Object.entries(safeChanges)) {
       // For gallery specifically: empty array OR all-empty-string entries → delete the field
       if (k === 'gallery') {
